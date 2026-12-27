@@ -1,0 +1,18 @@
+{
+    "statusCode": 200,
+    "headers": {
+        "Date": "Sun, 27 Dec 2026 18:44:38 GMT",
+        "Content-Type": "application\/json",
+        "Content-Length": "983",
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-cache, private",
+        "Server": "FrankenPHP Caddy",
+        "X-Content-Type-Options": "nosniff",
+        "X-Powered-By": "PHP\/8.3.36",
+        "X-Xss-Protection": "1; mode=block"
+    },
+    "data": "{\"total_contacted\":0,\"emails_sent\":0,\"first_emails\":0,\"first_emails_rate\":\"0%\",\"follow_ups\":0,\"follow_ups_rate\":\"0%\",\"delivered\":0,\"delivered_rate\":\"0%\",\"bounced\":0,\"bounced_rate\":\"0%\",\"contacted_by_email\":0,\"email_opens\":0,\"email_opens_rate\":\"0%\",\"link_clicks\":0,\"link_clicks_rate\":\"0%\",\"email_replies\":0,\"email_replies_rate\":\"0%\",\"unsubscribed\":0,\"unsubscribed_rate\":\"0%\",\"auto_replied\":0,\"auto_replied_rate\":\"0%\",\"contacted_by_linkedin\":0,\"linkedin_total_replies\":0,\"linkedin_total_replies_rate\":\"0%\",\"connection_request_replies\":0,\"connection_request_replies_rate\":\"0%\",\"message_replies\":0,\"message_replies_rate\":\"0%\",\"in_mail_replies\":0,\"in_mail_replies_rate\":\"0%\",\"connection_requests\":0,\"accepted_requests\":0,\"accepted_requests_rate\":\"0%\",\"failed_connection_requests\":0,\"messages_sent\":0,\"linkedin_views\":0,\"linkedin_likes\":0,\"linkedin_follows\":0,\"in_mail_sent\":0,\"interested\":0,\"interested_rate\":\"0%\",\"maybe\":0,\"maybe_rate\":\"0%\",\"not_interested\":0,\"not_interested_rate\":\"0%\"}"
+}

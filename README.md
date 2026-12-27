@@ -184,7 +184,7 @@ Snov::campaigns()->viewItemsOfADoNotEmailList(listId: $listId, page: 1, perPage:
 Snov::campaigns()->deleteADoNotEmailList(listId: $listId);
 
 // Analytics & Reporting
-Snov::campaigns()->getCampaignAnalytics(campaignId: $campaignId);
+Snov::campaigns()->getCampaignAnalytics(dateFrom: '2026-12-01', dateTo: '2026-12-27', campaignId: $campaignId);
 Snov::campaigns()->viewCampaignProgress(campaignId: $campaignId);
 Snov::campaigns()->getCampaignRecipientsActivityReport(campaignId: $campaignId, offset: 0, limit: 100);
 Snov::campaigns()->viewSentEmails(campaignId: $campaignId, offset: 0);
@@ -241,7 +241,7 @@ Snov::userAccount()->checkUserBalance();
 
 ```php
 Snov::webhooks()->listAllWebhooks();
-Snov::webhooks()->addWebhook(eventObject: 'prospect', eventAction: 'added', endpointUrl: 'https://example.com/webhook');
+Snov::webhooks()->addWebhook(eventObject: 'campaign_email', eventAction: 'sent', endpointUrl: 'https://example.com/webhook');
 Snov::webhooks()->changeWebhookStatus(webhookId: $webhookId, status: 'active');
 Snov::webhooks()->deleteAWebhook(webhookId: $webhookId);
 ```

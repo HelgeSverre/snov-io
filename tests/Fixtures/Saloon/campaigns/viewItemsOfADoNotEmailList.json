@@ -1,0 +1,18 @@
+{
+    "statusCode": 200,
+    "headers": {
+        "Date": "Sun, 27 Dec 2026 18:44:39 GMT",
+        "Content-Type": "application\/json",
+        "Content-Length": "132",
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-cache, private",
+        "Server": "FrankenPHP Caddy",
+        "X-Content-Type-Options": "nosniff",
+        "X-Powered-By": "PHP\/8.3.36",
+        "X-Xss-Protection": "1; mode=block"
+    },
+    "data": "{\"meta\":{\"list_id\":13305825,\"page\":1,\"per_page\":10,\"total\":1},\"data\":[{\"type\":\"email\",\"value\":\"helge.sverre+dnefixture@gmail.com\"}]}"
+}

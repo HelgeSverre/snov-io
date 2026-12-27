@@ -1,0 +1,18 @@
+{
+    "statusCode": 200,
+    "headers": {
+        "Date": "Sun, 27 Dec 2026 18:44:27 GMT",
+        "Content-Type": "application\/json",
+        "Content-Length": "526",
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-cache, private",
+        "Server": "FrankenPHP Caddy",
+        "X-Content-Type-Options": "nosniff",
+        "X-Powered-By": "PHP\/8.3.36",
+        "X-Xss-Protection": "1; mode=block"
+    },
+    "data": "{\"data\":[{\"id\":17266570,\"pipeline_id\":3450474,\"name\":\"Lead in\",\"order\":0,\"deals_count\":0,\"deals_value\":0},{\"id\":17266571,\"pipeline_id\":3450474,\"name\":\"Contact made\",\"order\":1,\"deals_count\":0,\"deals_value\":0},{\"id\":17266572,\"pipeline_id\":3450474,\"name\":\"Demo scheduled\",\"order\":2,\"deals_count\":0,\"deals_value\":0},{\"id\":17266573,\"pipeline_id\":3450474,\"name\":\"Needs defined\",\"order\":3,\"deals_count\":0,\"deals_value\":0},{\"id\":17266574,\"pipeline_id\":3450474,\"name\":\"Negotiations started\",\"order\":4,\"deals_count\":0,\"deals_value\":0}]}"
+}

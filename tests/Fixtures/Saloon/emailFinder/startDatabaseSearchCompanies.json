@@ -1,0 +1,18 @@
+{
+    "statusCode": 202,
+    "headers": {
+        "Date": "Sun, 27 Dec 2026 18:44:19 GMT",
+        "Content-Type": "application\/json",
+        "Content-Length": "193",
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-cache, private",
+        "Server": "FrankenPHP Caddy",
+        "X-Content-Type-Options": "nosniff",
+        "X-Powered-By": "PHP\/8.3.36",
+        "X-Xss-Protection": "1; mode=block"
+    },
+    "data": "{\"data\":[],\"meta\":{\"task_hash\":\"1bd943f1832f56066f734c5ee695e3d0\",\"page\":1},\"links\":{\"result\":\"https:\\\/\\\/api.snov.io\\\/v2\\\/database-search\\\/companies\\\/result\\\/1bd943f1832f56066f734c5ee695e3d0\"}}"
+}

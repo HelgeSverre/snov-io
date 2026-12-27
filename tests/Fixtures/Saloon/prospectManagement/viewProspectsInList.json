@@ -1,0 +1,18 @@
+{
+    "statusCode": 200,
+    "headers": {
+        "Date": "Sun, 27 Dec 2026 18:44:32 GMT",
+        "Content-Type": "application\/json",
+        "Content-Length": "441",
+        "Connection": "keep-alive",
+        "Access-Control-Allow-Headers": "*",
+        "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, PATCH",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "no-cache, private",
+        "Server": "FrankenPHP Caddy",
+        "X-Content-Type-Options": "nosniff",
+        "X-Powered-By": "PHP\/8.3.36",
+        "X-Xss-Protection": "1; mode=block"
+    },
+    "data": "{\"success\":true,\"list\":{\"name\":\"SDK Fixture Test List\",\"contacts\":1,\"creationDate\":{\"date\":\"2026-12-27 18:44:31.000000\",\"timezone_type\":3,\"timezone\":\"UTC\"},\"emailsCount\":{\"valid\":0,\"unknown\":0,\"not valid\":0,\"not verified\":0,\"not found\":1}},\"prospects\":[{\"id\":\"588932f4fd8af8170e2a03174d8b5c42b401059228ca99dae4e93a58399c33763c2c7bcd34bb\",\"name\":null,\"firstName\":null,\"lastName\":null,\"source\":\"copy\",\"emails\":[],\"tags\":[],\"customFields\":{}}]}"
+}
