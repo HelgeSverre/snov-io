@@ -272,6 +272,21 @@ php ./bin/codegen.php
 composer format
 ```
 
+## Upgrading from v1 to v2
+
+`v2.0.0` updates the SDK to cover Snov.io's v2 API (85 endpoints across 9 resources):
+
+- `Snov::dripCampaigns()` has been renamed and expanded to `Snov::campaigns()`.
+- Domain Search, Email Finder, LinkedIn Profile Enrichment, and Email Verifier now use Snov.io's async v2 `start*()` → `get*Result()` methods.
+- `Snov::webhooks()->changeWebhookStatus()` and `deleteAWebhook()` now take `$webhookId` as the first argument.
+- New resources added: `Snov::emailAccount()`, `Snov::emailWarmup()`, and `Snov::crm()`.
+
+See [CHANGELOG.md](CHANGELOG.md) for the full list of changes.
+
+## Changelog
+
+Please see [CHANGELOG.md](CHANGELOG.md) for more information on what has changed recently.
+
 ## License
 
 The MIT License (MIT). Please see [License File](LICENSE.md) for more information.
