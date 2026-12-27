@@ -4,21 +4,21 @@ namespace HelgeSverre\Snov\Requests\Webhooks;
 
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Contracts\Body\HasBody;
-use Saloon\Traits\Body\HasJsonBody;
 
-class DeleteAWebhookRequest extends Request implements HasBody
+class DeleteAWebhookRequest extends Request
 {
-    use HasJsonBody;
-
     protected Method $method = Method::DELETE;
 
-    public function __construct()
-    {
+    /**
+     * @param  string|int  $webhookId  The webhook_id path parameter.
+     */
+    public function __construct(
+        protected string|int $webhookId,
+    ) {
     }
 
     public function resolveEndpoint(): string
     {
-        return '/v2/webhooks/webhook_id';
+        return "/v2/webhooks/{$this->webhookId}";
     }
 }

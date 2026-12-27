@@ -3,10 +3,12 @@
 namespace HelgeSverre\Snov\Resources;
 
 use HelgeSverre\Snov\Requests\ProspectManagement\AddProspectToListRequest;
+use HelgeSverre\Snov\Requests\ProspectManagement\AddTagsToProspectRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\CreateNewProspectListRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\FindProspectByEmailRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\FindProspectByIDRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\FindProspectsCustomFieldsRequest;
+use HelgeSverre\Snov\Requests\ProspectManagement\RemoveTagsFromProspectRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\SeeUserListsRequest;
 use HelgeSverre\Snov\Requests\ProspectManagement\ViewProspectsInListRequest;
 use Saloon\Http\BaseResource;
@@ -21,20 +23,21 @@ class ProspectManagement extends BaseResource
      * will be started for them automatically.
      */
     public function addProspectToList(
-        $email = null,
-        $fullName = null,
-        $firstName = null,
-        $lastName = null,
-        $phones = null,
-        $country = null,
-        $locality = null,
-        $position = null,
-        $companyName = null,
-        $companySite = null,
-        $updateContact = null,
-        $customFields = null,
-        $socialLinks = null,
-        $listId = null,
+        mixed $email = null,
+        mixed $fullName = null,
+        mixed $firstName = null,
+        mixed $lastName = null,
+        mixed $phones = null,
+        mixed $country = null,
+        mixed $locality = null,
+        mixed $position = null,
+        mixed $companyName = null,
+        mixed $companySite = null,
+        mixed $updateContact = null,
+        mixed $createDuplicates = null,
+        mixed $customFields = null,
+        mixed $socialLinks = null,
+        mixed $listId = null,
     ): Response {
         return $this->connector->send(new AddProspectToListRequest(
             email: $email,
@@ -48,6 +51,7 @@ class ProspectManagement extends BaseResource
             companyName: $companyName,
             companySite: $companySite,
             updateContact: $updateContact,
+            createDuplicates: $createDuplicates,
             customFields: $customFields,
             socialLinks: $socialLinks,
             listId: $listId,
@@ -60,7 +64,7 @@ class ProspectManagement extends BaseResource
      * they’ve been added to.
      */
     public function findProspectByID(
-        $id = null,
+        mixed $id = null,
     ): Response {
         return $this->connector->send(new FindProspectByIDRequest(
             id: $id,
@@ -74,10 +78,49 @@ class ProspectManagement extends BaseResource
      * campaigns they’ve been added to.
      */
     public function findProspectByEmail(
-        $email = null,
+        mixed $email = null,
     ): Response {
         return $this->connector->send(new FindProspectByEmailRequest(
             email: $email,
+        ));
+    }
+
+    /**
+     * This method adds tags to a prospect, the same way as adding a tag on the
+     * prospect card. The tags are added to the tags the prospect already has. If your
+     * account already has a tag with the same name (case-insensitive), that tag is
+     * assigned; otherwise a new tag without a color is created. A tag the prospect
+     * already has is skipped without an error. HTML and surrounding spaces are removed
+     * from the names, and a name that is empty after that is skipped. The change
+     * appears on the prospect card right away and in the prospect history shortly
+     * after.
+     */
+    public function addTagsToProspect(
+        string|int $prospectId,
+        mixed $tags = null,
+    ): Response {
+        return $this->connector->send(new AddTagsToProspectRequest(
+            prospectId: $prospectId,
+            tags: $tags,
+        ));
+    }
+
+    /**
+     * This method removes tags with the given names (case-insensitive) from a
+     * prospect, the same way as × on the prospect card. The tag is removed only from
+     * this prospect: it stays on your other prospects. A tag that no prospect has any
+     * more is removed from your account, as in the app. A name the prospect has no tag
+     * with is skipped without an error. If you have the permission to view team
+     * records, the tags team members added to the prospect are removed too; otherwise
+     * only your own tags are removed.
+     */
+    public function removeTagsFromProspect(
+        string|int $prospectId,
+        mixed $tags = null,
+    ): Response {
+        return $this->connector->send(new RemoveTagsFromProspectRequest(
+            prospectId: $prospectId,
+            tags: $tags,
         ));
     }
 
@@ -105,9 +148,9 @@ class ProspectManagement extends BaseResource
      * prospect’s data like email addresses and their status.
      */
     public function viewProspectsInList(
-        $listId = null,
-        $page = null,
-        $perPage = null,
+        mixed $listId = null,
+        mixed $page = null,
+        mixed $perPage = null,
     ): Response {
         return $this->connector->send(new ViewProspectsInListRequest(
             listId: $listId,
@@ -120,7 +163,7 @@ class ProspectManagement extends BaseResource
      * Use this method to create new prospect lists in your account.
      */
     public function createNewProspectList(
-        $name = null,
+        mixed $name = null,
     ): Response {
         return $this->connector->send(new CreateNewProspectListRequest(
             name: $name,

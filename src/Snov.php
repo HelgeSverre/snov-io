@@ -2,9 +2,12 @@
 
 namespace HelgeSverre\Snov;
 
-use HelgeSverre\Snov\Resources\DripCampaigns;
+use HelgeSverre\Snov\Resources\Campaigns;
+use HelgeSverre\Snov\Resources\Crm;
+use HelgeSverre\Snov\Resources\EmailAccount;
 use HelgeSverre\Snov\Resources\EmailFinder;
 use HelgeSverre\Snov\Resources\EmailVerifier;
+use HelgeSverre\Snov\Resources\EmailWarmup;
 use HelgeSverre\Snov\Resources\ProspectManagement;
 use HelgeSverre\Snov\Resources\UserAccount;
 use HelgeSverre\Snov\Resources\Webhooks;
@@ -45,9 +48,19 @@ class Snov extends Connector
         return $this->authenticate($this->getAccessToken());
     }
 
-    public function dripCampaigns(): DripCampaigns
+    public function campaigns(): Campaigns
     {
-        return new DripCampaigns($this->getAuthenticatedClient());
+        return new Campaigns($this->getAuthenticatedClient());
+    }
+
+    public function crm(): Crm
+    {
+        return new Crm($this->getAuthenticatedClient());
+    }
+
+    public function emailAccount(): EmailAccount
+    {
+        return new EmailAccount($this->getAuthenticatedClient());
     }
 
     public function emailFinder(): EmailFinder
@@ -58,6 +71,11 @@ class Snov extends Connector
     public function emailVerifier(): EmailVerifier
     {
         return new EmailVerifier($this->getAuthenticatedClient());
+    }
+
+    public function emailWarmup(): EmailWarmup
+    {
+        return new EmailWarmup($this->getAuthenticatedClient());
     }
 
     public function prospectManagement(): ProspectManagement

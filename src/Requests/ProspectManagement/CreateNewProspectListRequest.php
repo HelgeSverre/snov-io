@@ -2,9 +2,9 @@
 
 namespace HelgeSverre\Snov\Requests\ProspectManagement;
 
+use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Contracts\Body\HasBody;
 use Saloon\Traits\Body\HasJsonBody;
 
 class CreateNewProspectListRequest extends Request implements HasBody
@@ -15,9 +15,9 @@ class CreateNewProspectListRequest extends Request implements HasBody
 
     /**
      * @param  mixed  $name  The name of the new prospect list.
-     **/
+     */
     public function __construct(
-        protected mixed $name,
+        protected mixed $name = null,
     ) {
     }
 
@@ -26,10 +26,10 @@ class CreateNewProspectListRequest extends Request implements HasBody
         return '/v1/lists';
     }
 
-    public function defaultBody(): array
+    protected function defaultBody(): array
     {
         return array_filter([
             'name' => $this->name,
-        ]);
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

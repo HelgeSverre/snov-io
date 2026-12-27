@@ -27,9 +27,9 @@ class Webhooks extends BaseResource
      * added webhook. The properties of the model are listed below:
      */
     public function addWebhook(
-        $eventObject = null,
-        $eventAction = null,
-        $endpointUrl = null,
+        mixed $eventObject = null,
+        mixed $eventAction = null,
+        mixed $endpointUrl = null,
     ): Response {
         return $this->connector->send(new AddWebhookRequest(
             eventObject: $eventObject,
@@ -45,9 +45,11 @@ class Webhooks extends BaseResource
      * of the added webhook. The properties of the model are listed below:
      */
     public function changeWebhookStatus(
-        $status = null,
+        string|int $webhookId,
+        mixed $status = null,
     ): Response {
         return $this->connector->send(new ChangeWebhookStatusRequest(
+            webhookId: $webhookId,
             status: $status,
         ));
     }
@@ -58,8 +60,11 @@ class Webhooks extends BaseResource
      * get id values of your webhooks. The response returns a collection of webhook
      * models. The properties of the model are listed below:
      */
-    public function deleteAWebhook(): Response
-    {
-        return $this->connector->send(new DeleteAWebhookRequest());
+    public function deleteAWebhook(
+        string|int $webhookId,
+    ): Response {
+        return $this->connector->send(new DeleteAWebhookRequest(
+            webhookId: $webhookId,
+        ));
     }
 }

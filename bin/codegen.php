@@ -60,7 +60,8 @@ function sanitizeDocText(string $text): string
 function endpointMethodName(string $title): string
 {
     $cleaned = (string) Str::of($title)
-        ->replace(['’', "'", '.', '/', '-', '(', ')', '&'], ' ')
+        ->remove(['’', "'", '.'])
+        ->replace(['/', '-', '(', ')', '&'], ' ')
         ->squish();
 
     return (string) Str::of($cleaned)->camel();
@@ -82,9 +83,28 @@ function parameterWireKey(string $name): string
     return (string) Str::of($name)->before('[')->before('.')->trim();
 }
 
+/**
+ * Collect property names reserved by Saloon's Request base class and HasJsonBody trait.
+ *
+ * @return array<int, string>
+ */
+function reservedRequestProperties(): array
+{
+    $props = [];
+
+    foreach ([Saloon\Http\Request::class, Saloon\Traits\Body\HasJsonBody::class] as $class) {
+        foreach ((new ReflectionClass($class))->getProperties() as $property) {
+            $props[] = $property->getName();
+        }
+    }
+
+    return array_values(array_unique($props));
+}
+
 cleanGeneratedDirectory("{$target}/Requests");
 cleanGeneratedDirectory("{$target}/Resources");
 
+$reservedProps = reservedRequestProperties();
 $seenRequestClasses = [];
 
 // Generate Request classes
@@ -147,20 +167,35 @@ foreach ($endpoints as $endpoint) {
     // Constructor DocBlock
     $allParams = [];
     foreach ($pathParameters as $param) {
+        $var = parameterVariableName((string) $param['name']);
+        $collides = in_array($var, $reservedProps, true);
         $allParams[] = [
-            'var' => parameterVariableName((string) $param['name']),
+            'var' => $var,
+            'prop' => $collides ? "{$var}Param" : $var,
+            'collides' => $collides,
             'type' => 'string|int',
             'description' => sanitizeDocText((string) ($param['description'] ?? '')),
             'required' => true,
         ];
     }
     foreach ($inputParameters as $param) {
+        $var = parameterVariableName((string) $param['name']);
+        $collides = in_array($var, $reservedProps, true);
         $allParams[] = [
-            'var' => parameterVariableName((string) $param['name']),
+            'var' => $var,
+            'prop' => $collides ? "{$var}Param" : $var,
+            'collides' => $collides,
             'type' => 'mixed',
             'description' => sanitizeDocText((string) ($param['description'] ?? '')),
             'required' => false,
         ];
+    }
+
+    // Declare non-promoted properties for parameters that collide with Saloon Request properties
+    foreach ($allParams as $param) {
+        if ($param['collides']) {
+            $classContent .= "    protected {$param['type']} \${$param['prop']};\n\n";
+        }
     }
 
     if (count($allParams) > 0) {
@@ -178,11 +213,21 @@ foreach ($endpoints as $endpoint) {
         $classContent .= "\n";
         foreach ($allParams as $param) {
             $default = $param['required'] ? '' : ' = null';
-            $classContent .= "        protected {$param['type']} \${$param['var']}{$default},\n";
+            $visibility = $param['collides'] ? '' : 'protected ';
+            $classContent .= "        {$visibility}{$param['type']} \${$param['var']}{$default},\n";
         }
         $classContent .= '    ';
     }
-    $classContent .= ") {}\n\n";
+    $assignments = array_values(array_filter($allParams, fn (array $p): bool => $p['collides']));
+    if (count($assignments) > 0) {
+        $classContent .= ") {\n";
+        foreach ($assignments as $param) {
+            $classContent .= "        \$this->{$param['prop']} = \${$param['var']};\n";
+        }
+        $classContent .= "    }\n\n";
+    } else {
+        $classContent .= ") {}\n\n";
+    }
 
     // resolveEndpoint() with path parameter interpolation
     $resolvedPath = $path;
@@ -190,7 +235,8 @@ foreach ($endpoints as $endpoint) {
         foreach ($pathParameters as $param) {
             $rawName = (string) $param['name'];
             $varName = parameterVariableName($rawName);
-            $resolvedPath = str_replace("{{$rawName}}", "{\$this->{$varName}}", $resolvedPath);
+            $propName = in_array($varName, $reservedProps, true) ? "{$varName}Param" : $varName;
+            $resolvedPath = str_replace("{{$rawName}}", "{\$this->{$propName}}", $resolvedPath);
         }
         $endpointExpression = "\"{$resolvedPath}\"";
     } else {
@@ -212,7 +258,8 @@ foreach ($endpoints as $endpoint) {
         foreach ($inputParameters as $param) {
             $wireKey = parameterWireKey((string) $param['name']);
             $varName = parameterVariableName((string) $param['name']);
-            $classContent .= "            '{$wireKey}' => \$this->{$varName},\n";
+            $propName = in_array($varName, $reservedProps, true) ? "{$varName}Param" : $varName;
+            $classContent .= "            '{$wireKey}' => \$this->{$propName},\n";
         }
 
         $classContent .= "        ], fn (mixed \$value): bool => \$value !== null);\n";

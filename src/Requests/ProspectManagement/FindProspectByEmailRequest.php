@@ -2,9 +2,9 @@
 
 namespace HelgeSverre\Snov\Requests\ProspectManagement;
 
+use Saloon\Contracts\Body\HasBody;
 use Saloon\Enums\Method;
 use Saloon\Http\Request;
-use Saloon\Contracts\Body\HasBody;
 use Saloon\Traits\Body\HasJsonBody;
 
 class FindProspectByEmailRequest extends Request implements HasBody
@@ -15,9 +15,9 @@ class FindProspectByEmailRequest extends Request implements HasBody
 
     /**
      * @param  mixed  $email  The prospect’s email address.
-     **/
+     */
     public function __construct(
-        protected mixed $email,
+        protected mixed $email = null,
     ) {
     }
 
@@ -26,10 +26,10 @@ class FindProspectByEmailRequest extends Request implements HasBody
         return '/v1/get-prospects-by-email';
     }
 
-    public function defaultBody(): array
+    protected function defaultBody(): array
     {
         return array_filter([
             'email' => $this->email,
-        ]);
+        ], fn (mixed $value): bool => $value !== null);
     }
 }

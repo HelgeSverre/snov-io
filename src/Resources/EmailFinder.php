@@ -2,37 +2,242 @@
 
 namespace HelgeSverre\Snov\Resources;
 
-use HelgeSverre\Snov\Requests\EmailFinder\AddNamesToFindEmailsRequest;
-use HelgeSverre\Snov\Requests\EmailFinder\AddURLToSearchForProspectRequest;
-use HelgeSverre\Snov\Requests\EmailFinder\DomainSearchV2Request;
-use HelgeSverre\Snov\Requests\EmailFinder\EmailCountRequest;
-use HelgeSverre\Snov\Requests\EmailFinder\EmailFinderRequest;
-use HelgeSverre\Snov\Requests\EmailFinder\GetProfileWithEmailRequest;
-use HelgeSverre\Snov\Requests\EmailFinder\GetProspectWithURLRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\CheckNumberOfAvailableEmailsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\EnrichPersonProfileFromEmailRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetCompanyDomainByNameResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDatabaseSearchCompaniesResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDatabaseSearchProspectsEmailsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDatabaseSearchProspectsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDomainSearchEmailsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDomainSearchGenericContactsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDomainSearchProspectsEmailsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDomainSearchProspectsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetDomainSearchResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetEmailsByDomainByNameResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\GetLinkedInProfilesByURLsResultRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartCompanyDomainByNameRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDatabaseSearchCompaniesRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDatabaseSearchProspectsEmailsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDatabaseSearchProspectsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDomainSearchEmailsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDomainSearchGenericContactsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDomainSearchProspectsEmailsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDomainSearchProspectsRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartDomainSearchRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartEmailsByDomainByNameRequest;
+use HelgeSverre\Snov\Requests\EmailFinder\StartLinkedInProfilesByURLsRequest;
 use Saloon\Http\BaseResource;
 use Saloon\Http\Response;
 
 class EmailFinder extends BaseResource
 {
     /**
-     * Enter a domain name and Snov.io will return all the email addresses on the
-     * domain.If there is any additional information about the email owner available in
-     * the database, we will add it as well.Each response returns up to 100 emails. If
-     * it does not return at least one email, you will not be charged for the request.
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
      */
-    public function domainSearchV2(
-        $domain = null,
-        $type = null,
-        $limit = null,
-        $lastId = null,
-        $positions = null,
+    public function startDomainSearch(
+        mixed $domain = null,
     ): Response {
-        return $this->connector->send(new DomainSearchV2Request(
+        return $this->connector->send(new StartDomainSearchRequest(
             domain: $domain,
-            type: $type,
-            limit: $limit,
-            lastId: $lastId,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function getDomainSearchResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDomainSearchResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function startDomainSearchProspects(
+        mixed $domain = null,
+        mixed $positions = null,
+        mixed $page = null,
+    ): Response {
+        return $this->connector->send(new StartDomainSearchProspectsRequest(
+            domain: $domain,
             positions: $positions,
+            page: $page,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function getDomainSearchProspectsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDomainSearchProspectsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function startDomainSearchProspectsEmails(
+        string|int $prospectHash,
+    ): Response {
+        return $this->connector->send(new StartDomainSearchProspectsEmailsRequest(
+            prospectHash: $prospectHash,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function getDomainSearchProspectsEmailsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDomainSearchProspectsEmailsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function startDomainSearchEmails(
+        mixed $domain = null,
+    ): Response {
+        return $this->connector->send(new StartDomainSearchEmailsRequest(
+            domain: $domain,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function getDomainSearchEmailsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDomainSearchEmailsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function startDomainSearchGenericContacts(
+        mixed $domain = null,
+    ): Response {
+        return $this->connector->send(new StartDomainSearchGenericContactsRequest(
+            domain: $domain,
+        ));
+    }
+
+    /**
+     * Enter a domain name and Snov.io will return company info, emails and prospect
+     * profiles. 1 credit per each POST request. You won’t be charged if you get no
+     * results. 1 credit for every prospect profile with an email.
+     */
+    public function getDomainSearchGenericContactsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDomainSearchGenericContactsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function startDatabaseSearchProspects(
+        mixed $filters = null,
+        mixed $page = null,
+    ): Response {
+        return $this->connector->send(new StartDatabaseSearchProspectsRequest(
+            filters: $filters,
+            page: $page,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function getDatabaseSearchProspectsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDatabaseSearchProspectsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function startDatabaseSearchProspectsEmails(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new StartDatabaseSearchProspectsEmailsRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function getDatabaseSearchProspectsEmailsResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDatabaseSearchProspectsEmailsResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function startDatabaseSearchCompanies(
+        mixed $filters = null,
+        mixed $page = null,
+    ): Response {
+        return $this->connector->send(new StartDatabaseSearchCompaniesRequest(
+            filters: $filters,
+            page: $page,
+        ));
+    }
+
+    /**
+     * Search the database for prospects and companies. Use filters to narrow down your
+     * search.
+     */
+    public function getDatabaseSearchCompaniesResult(
+        string|int $taskHash,
+    ): Response {
+        return $this->connector->send(new GetDatabaseSearchCompaniesResultRequest(
+            taskHash: $taskHash,
         ));
     }
 
@@ -41,73 +246,95 @@ class EmailFinder extends BaseResource
      * certain domain in our database. It`s completely free, so you don`t need credits
      * to use it!
      */
-    public function emailCount(
-        $domain = null,
+    public function checkNumberOfAvailableEmails(
+        mixed $domain = null,
     ): Response {
-        return $this->connector->send(new EmailCountRequest(
+        return $this->connector->send(new CheckNumberOfAvailableEmailsRequest(
             domain: $domain,
         ));
     }
 
     /**
-     * This API method finds email addresses using the person`s first and last name,
-     * and a domain name. If we don`t have this email address in our database, we won`t
-     * be able to provide the results to you right away. To speed up the process, you
-     * can use the Add Names To Find Emails method to push this email address for
-     * search. After that, try the Email Finder method again.
+     * Enter the prospect's name and company domain, and Snov.io will return their
+     * verified email address. The easiest way to send this request is through a raw
+     * JSON body. That said, here's an example if you prefer using Params
      */
-    public function emailFinder(
-        $firstName = null,
-        $lastName = null,
-        $domain = null,
+    public function startEmailsByDomainByName(
+        mixed $rows = null,
+        mixed $firstName = null,
+        mixed $lastName = null,
+        mixed $domain = null,
+        mixed $webhookUrl = null,
     ): Response {
-        return $this->connector->send(new EmailFinderRequest(
+        return $this->connector->send(new StartEmailsByDomainByNameRequest(
+            rows: $rows,
             firstName: $firstName,
             lastName: $lastName,
             domain: $domain,
+            webhookUrl: $webhookUrl,
         ));
     }
 
     /**
-     * If Snov.io does not have the emails you are looking for in its database and
-     * can't provide these email addresses via the Email Finder, you can try to push
-     * the request for email search using this method. If an email is found, you can
-     * collect it by using the free Email Finder request again.
+     * Enter the prospect's name and company domain, and Snov.io will return their
+     * verified email address. The easiest way to send this request is through a raw
+     * JSON body. That said, here's an example if you prefer using Params
      */
-    public function addNamesToFindEmails(
-        $firstName = null,
-        $lastName = null,
-        $domain = null,
+    public function getEmailsByDomainByNameResult(
+        mixed $taskHash = null,
     ): Response {
-        return $this->connector->send(new AddNamesToFindEmailsRequest(
-            firstName: $firstName,
-            lastName: $lastName,
-            domain: $domain,
+        return $this->connector->send(new GetEmailsByDomainByNameResultRequest(
+            taskHash: $taskHash,
         ));
     }
 
     /**
-     * Find prospects by social URL. To receive the results, use the Get prospect with
-     * URL method.
+     * Enter company names, and Snov.io will return their domain addresses
      */
-    public function addURLToSearchForProspect(
-        $url = null,
+    public function startCompanyDomainByName(
+        mixed $names = null,
+        mixed $webhookUrl = null,
     ): Response {
-        return $this->connector->send(new AddURLToSearchForProspectRequest(
-            url: $url,
+        return $this->connector->send(new StartCompanyDomainByNameRequest(
+            names: $names,
+            webhookUrl: $webhookUrl,
         ));
     }
 
     /**
-     * Provide the prospect's social URL and Snov.io will return the full information
-     * on the prospect with the found email addresses. You should previously use the
-     * Add URL to search for prospect method. Otherwise, the result will not be shown.
+     * Enter company names, and Snov.io will return their domain addresses
      */
-    public function getProspectWithURL(
-        $url = null,
+    public function getCompanyDomainByNameResult(
+        mixed $taskHash = null,
     ): Response {
-        return $this->connector->send(new GetProspectWithURLRequest(
-            url: $url,
+        return $this->connector->send(new GetCompanyDomainByNameResultRequest(
+            taskHash: $taskHash,
+        ));
+    }
+
+    /**
+     * Enter LinkedIn members’ URLs, and Snov.io will retrieve their complete profile
+     * information.
+     */
+    public function startLinkedInProfilesByURLs(
+        mixed $urls = null,
+        mixed $webhookUrl = null,
+    ): Response {
+        return $this->connector->send(new StartLinkedInProfilesByURLsRequest(
+            urls: $urls,
+            webhookUrl: $webhookUrl,
+        ));
+    }
+
+    /**
+     * Enter LinkedIn members’ URLs, and Snov.io will retrieve their complete profile
+     * information.
+     */
+    public function getLinkedInProfilesByURLsResult(
+        mixed $taskHash = null,
+    ): Response {
+        return $this->connector->send(new GetLinkedInProfilesByURLsResultRequest(
+            taskHash: $taskHash,
         ));
     }
 
@@ -117,10 +344,10 @@ class EmailFinder extends BaseResource
      * information about the email owner in our database, you will not be charged for
      * the request.
      */
-    public function getProfileWithEmail(
-        $email = null,
+    public function enrichPersonProfileFromEmail(
+        mixed $email = null,
     ): Response {
-        return $this->connector->send(new GetProfileWithEmailRequest(
+        return $this->connector->send(new EnrichPersonProfileFromEmailRequest(
             email: $email,
         ));
     }
