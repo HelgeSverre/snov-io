@@ -1,165 +1,331 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Support\Str;
 
 require './vendor/autoload.php';
 
-// Assuming 'endpoints.json' is your JSON file name
-$jsonFile = 'api.json';
+$jsonFile = $argv[1] ?? 'api.json';
 $jsonData = file_get_contents($jsonFile);
 
-// Decode JSON data into PHP array
-$endpoints = json_decode($jsonData, true);
+if ($jsonData === false) {
+    fwrite(STDERR, "Could not read {$jsonFile}\n");
+    exit(1);
+}
 
-$target = 'src';
+/** @var array<int, array<string, mixed>> $endpoints */
+$endpoints = json_decode($jsonData, true, 512, JSON_THROW_ON_ERROR);
 
-$dirs = [
-    'Requests',
-    'Resources',
-];
+$target = $argv[2] ?? 'src';
 
-foreach ($dirs as $dir) {
-    if (! file_exists("$target/$dir")) {
-        mkdir("$target/$dir");
+/**
+ * Recursively delete generated PHP files inside a directory while keeping the directory itself.
+ */
+function cleanGeneratedDirectory(string $directory): void
+{
+    if (! is_dir($directory)) {
+        mkdir($directory, 0755, true);
+
+        return;
+    }
+
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS),
+        RecursiveIteratorIterator::CHILD_FIRST
+    );
+
+    foreach ($iterator as $item) {
+        if ($item->isDir()) {
+            @rmdir($item->getPathname());
+        } elseif ($item->getExtension() === 'php') {
+            unlink($item->getPathname());
+        }
     }
 }
 
-// Request classes
+/**
+ * Sanitize a string for safe inclusion inside a PHPDoc comment.
+ */
+function sanitizeDocText(string $text): string
+{
+    return (string) Str::of($text)
+        ->replace('*/', '* /')
+        ->squish();
+}
+
+/**
+ * Convert an endpoint title into a clean camelCase method name.
+ */
+function endpointMethodName(string $title): string
+{
+    $cleaned = (string) Str::of($title)
+        ->replace(['’', "'", '.', '/', '-', '(', ')', '&'], ' ')
+        ->squish();
+
+    return (string) Str::of($cleaned)->camel();
+}
+
+/**
+ * Convert a raw parameter name into a clean camelCase PHP variable name.
+ */
+function parameterVariableName(string $name): string
+{
+    return (string) Str::of($name)->before('[')->before('.')->trim()->camel();
+}
+
+/**
+ * Convert a raw parameter name into its wire payload key.
+ */
+function parameterWireKey(string $name): string
+{
+    return (string) Str::of($name)->before('[')->before('.')->trim();
+}
+
+cleanGeneratedDirectory("{$target}/Requests");
+cleanGeneratedDirectory("{$target}/Resources");
+
+$seenRequestClasses = [];
+
+// Generate Request classes
 foreach ($endpoints as $endpoint) {
-    $className = ucfirst(Str::of($endpoint['title'])->remove(['’', '.'])->camel()).'Request';
-    $method = strtoupper($endpoint['method']);
-    $url = $endpoint['endpoint'];
+    $methodName = endpointMethodName((string) $endpoint['title']);
+    $className = ucfirst($methodName).'Request';
+    $method = strtoupper((string) $endpoint['method']);
+    $url = (string) $endpoint['endpoint'];
     $path = str_replace('https://api.snov.io', '', $url);
-    $resource = Str::of($endpoint['group'])->camel()->ucfirst() ?? '';
-    $parameters = $endpoint['inputParameters'];
+    $resource = (string) Str::of((string) $endpoint['group'])->camel()->ucfirst();
+    $pathParameters = $endpoint['pathParameters'] ?? [];
+    $inputParameters = $endpoint['inputParameters'] ?? [];
+    $deprecated = (bool) ($endpoint['deprecated'] ?? false);
+    $sunset = $endpoint['sunset'] ?? null;
 
-    // Start generating the class content
-    $classContent = "<?php\n\n";
-    $classContent .= trim('namespace HelgeSverre\Snov\Requests\\'.$resource, '\\').";\n\n";
-    $classContent .= "use Saloon\Enums\Method;\n";
-    $classContent .= "use Saloon\Http\Request;\n";
-    $classContent .= "use Saloon\Traits\Body\HasJsonBody;\n";
-    $classContent .= "class $className extends Request\n{\n";
+    $fqcn = "{$resource}\\{$className}";
+    if (isset($seenRequestClasses[$fqcn])) {
+        throw new RuntimeException("Duplicate generated request class: {$fqcn} ({$method} {$path})");
+    }
+    $seenRequestClasses[$fqcn] = true;
 
-    if ($method != 'GET') {
-        $classContent .= "use HasJsonBody;\n";
+    $hasBody = $method !== 'GET' && count($inputParameters) > 0;
+
+    // Build sorted imports
+    $imports = [
+        'Saloon\\Enums\\Method',
+        'Saloon\\Http\\Request',
+    ];
+
+    if ($hasBody) {
+        $imports[] = 'Saloon\\Contracts\\Body\\HasBody';
+        $imports[] = 'Saloon\\Traits\\Body\\HasJsonBody';
     }
 
-    $classContent .= 'protected Method $method = Method::'.$method.";\n\n";
+    sort($imports);
+
+    $classContent = "<?php\n\n";
+    $classContent .= trim("namespace HelgeSverre\\Snov\\Requests\\{$resource}", '\\').";\n\n";
+
+    foreach ($imports as $import) {
+        $classContent .= "use {$import};\n";
+    }
+
+    $classContent .= "\n";
+
+    if ($deprecated) {
+        $sunsetNote = $sunset ? " Scheduled for removal on {$sunset}." : '';
+        $classContent .= "/**\n * @deprecated This endpoint is deprecated by Snov.io.{$sunsetNote}\n */\n";
+    }
+
+    $implements = $hasBody ? ' implements HasBody' : '';
+    $classContent .= "class {$className} extends Request{$implements}\n{\n";
+
+    if ($hasBody) {
+        $classContent .= "    use HasJsonBody;\n\n";
+    }
+
+    $classContent .= "    protected Method \$method = Method::{$method};\n\n";
 
     // Constructor DocBlock
-    $classContent .= "/**\n";
-    foreach ($parameters as $param) {
-        $name = Str::of($param['name'])->before('[')->trim()->camel();
-        $classContent .= "\n* @param mixed $".$name.' '.$param['description'];
+    $allParams = [];
+    foreach ($pathParameters as $param) {
+        $allParams[] = [
+            'var' => parameterVariableName((string) $param['name']),
+            'type' => 'string|int',
+            'description' => sanitizeDocText((string) ($param['description'] ?? '')),
+            'required' => true,
+        ];
     }
-    $classContent .= "\n **/\n";
+    foreach ($inputParameters as $param) {
+        $allParams[] = [
+            'var' => parameterVariableName((string) $param['name']),
+            'type' => 'mixed',
+            'description' => sanitizeDocText((string) ($param['description'] ?? '')),
+            'required' => false,
+        ];
+    }
 
-    // Constructor parameters
-    $classContent .= 'public function __construct(';
+    if (count($allParams) > 0) {
+        $classContent .= "    /**\n";
+        foreach ($allParams as $param) {
+            $desc = $param['description'] !== '' ? "  {$param['description']}" : '';
+            $classContent .= "     * @param  {$param['type']}  \${$param['var']}{$desc}\n";
+        }
+        $classContent .= "     */\n";
+    }
 
-    if ($parameters) {
+    // Constructor signature
+    $classContent .= '    public function __construct(';
+    if (count($allParams) > 0) {
         $classContent .= "\n";
-
-        foreach ($parameters as $param) {
-            $name = Str::of($param['name'])->before('[')->trim()->camel();
-            $classContent .= 'protected mixed $'.$name.",\n";
+        foreach ($allParams as $param) {
+            $default = $param['required'] ? '' : ' = null';
+            $classContent .= "        protected {$param['type']} \${$param['var']}{$default},\n";
         }
+        $classContent .= '    ';
+    }
+    $classContent .= ") {}\n\n";
+
+    // resolveEndpoint() with path parameter interpolation
+    $resolvedPath = $path;
+    if (count($pathParameters) > 0) {
+        foreach ($pathParameters as $param) {
+            $rawName = (string) $param['name'];
+            $varName = parameterVariableName($rawName);
+            $resolvedPath = str_replace("{{$rawName}}", "{\$this->{$varName}}", $resolvedPath);
+        }
+        $endpointExpression = "\"{$resolvedPath}\"";
+    } else {
+        $endpointExpression = "'{$resolvedPath}'";
     }
 
-    $classContent .= ") {}\n";
+    $classContent .= "    public function resolveEndpoint(): string\n";
+    $classContent .= "    {\n";
+    $classContent .= "        return {$endpointExpression};\n";
+    $classContent .= "    }\n";
 
-    // resolveEndpoint method
-    $classContent .= "public function resolveEndpoint(): string\n";
-    $classContent .= "{\n return '$path'; }\n";
+    // defaultQuery() / defaultBody()
+    if (count($inputParameters) > 0) {
+        $methodBodyName = $method === 'GET' ? 'defaultQuery' : 'defaultBody';
+        $classContent .= "\n    protected function {$methodBodyName}(): array\n";
+        $classContent .= "    {\n";
+        $classContent .= "        return array_filter([\n";
 
-    if ($parameters) {
-        // defaultBody method
-
-        if ($method == 'GET') {
-            $classContent .= "public function defaultQuery(): array\n    {\n";
-        } else {
-            $classContent .= "public function defaultBody(): array\n    {\n";
+        foreach ($inputParameters as $param) {
+            $wireKey = parameterWireKey((string) $param['name']);
+            $varName = parameterVariableName((string) $param['name']);
+            $classContent .= "            '{$wireKey}' => \$this->{$varName},\n";
         }
 
-        $classContent .= "return array_filter([\n";
-
-        foreach ($parameters as $param) {
-            $classContent .= "'".($param['name'])."' => \$this->".Str::camel($param['name']).",\n";
-        }
-
-        $classContent .= "]);\n";
-        $classContent .= "}\n";
+        $classContent .= "        ], fn (mixed \$value): bool => \$value !== null);\n";
+        $classContent .= "    }\n";
     }
+
     $classContent .= "}\n";
 
-    $out = "$target/Requests/$resource/$className.php";
-
+    $out = "{$target}/Requests/{$resource}/{$className}.php";
     $dir = dirname($out);
 
-    if (file_exists($out)) {
-        unlink($out);
-    }
-
-    if (! file_exists($dir)) {
-        echo "Creating directory $dir\n";
-        mkdir($dir);
+    if (! is_dir($dir)) {
+        mkdir($dir, 0755, true);
     }
 
     file_put_contents($out, $classContent);
 }
 
-// Resource classes
+// Generate Resource classes
 $groups = collect($endpoints)->groupBy('group');
 
-foreach ($groups as $group => $endpoints) {
-    $resourceName = Str::of($group)->camel()->ucfirst();
+foreach ($groups as $group => $groupEndpoints) {
+    $resourceName = (string) Str::of((string) $group)->camel()->ucfirst();
     $namespace = 'HelgeSverre\\Snov\\Resources';
-    $classContent = "<?php\n\nnamespace $namespace;\n\n";
-    foreach ($endpoints as $endpoint) {
-        $methodName = Str::of($endpoint['title'])->remove(['’', '.'])->camel();
+
+    $imports = [
+        'Saloon\\Http\\BaseResource',
+        'Saloon\\Http\\Response',
+    ];
+
+    foreach ($groupEndpoints as $endpoint) {
+        $methodName = endpointMethodName((string) $endpoint['title']);
         $requestClassName = ucfirst($methodName).'Request';
-        $classContent .= "use HelgeSverre\\Snov\\Requests\\$resourceName\\$requestClassName;\n";
+        $imports[] = "HelgeSverre\\Snov\\Requests\\{$resourceName}\\{$requestClassName}";
     }
 
-    $classContent .= "use Saloon\\Http\\BaseResource;\n";
-    $classContent .= "use Saloon\\Http\\Response;\n\n";
-    $classContent .= "class {$resourceName} extends BaseResource\n{\n";
+    sort($imports);
 
-    foreach ($endpoints as $endpoint) {
-        $methodName = Str::of($endpoint['title'])->remove(['’', '.'])->camel();
+    $classContent = "<?php\n\nnamespace {$namespace};\n\n";
+    foreach ($imports as $import) {
+        $classContent .= "use {$import};\n";
+    }
+
+    $classContent .= "\nclass {$resourceName} extends BaseResource\n{\n";
+
+    $seenMethods = [];
+
+    foreach ($groupEndpoints as $endpoint) {
+        $methodName = endpointMethodName((string) $endpoint['title']);
+        if (isset($seenMethods[$methodName])) {
+            throw new RuntimeException("Duplicate method {$resourceName}::{$methodName}()");
+        }
+        $seenMethods[$methodName] = true;
+
         $requestClassName = ucfirst($methodName).'Request';
+        $pathParameters = $endpoint['pathParameters'] ?? [];
+        $inputParameters = $endpoint['inputParameters'] ?? [];
+        $deprecated = (bool) ($endpoint['deprecated'] ?? false);
+        $sunset = $endpoint['sunset'] ?? null;
 
-        $description = Str::of($endpoint['description'])->squish()->wordWrap(80)->replace("\n", "\n* ");
+        $description = (string) Str::of(sanitizeDocText((string) ($endpoint['description'] ?? '')))
+            ->wordWrap(80)
+            ->replace("\n", "\n     * ");
 
-        // Generate method for the endpoint
         $classContent .= "    /**\n";
-        $classContent .= '     * '.$description."\n";
-        $classContent .= "     *\n";
+        if ($description !== '') {
+            $classContent .= "     * {$description}\n";
+            $classContent .= "     *\n";
+        }
+        if ($deprecated) {
+            $sunsetNote = $sunset ? " Scheduled for removal on {$sunset}." : '';
+            $classContent .= "     * @deprecated This endpoint is deprecated by Snov.io.{$sunsetNote}\n";
+            $classContent .= "     *\n";
+        }
         $classContent .= "     * @return Response\n";
         $classContent .= "     */\n";
-        $classContent .= "    public function $methodName(";
+        $classContent .= "    public function {$methodName}(";
 
-        if ($endpoint['inputParameters']) {
-
-            $classContent .= "\n";
-            foreach ($endpoint['inputParameters'] as $param) {
-                $name = Str::of($param['name'])->before('[')->trim()->camel();
-                $classContent .= '$'.$name." = null, \n";
-            }
+        $allParams = [];
+        foreach ($pathParameters as $param) {
+            $allParams[] = [
+                'var' => parameterVariableName((string) $param['name']),
+                'type' => 'string|int',
+                'required' => true,
+            ];
+        }
+        foreach ($inputParameters as $param) {
+            $allParams[] = [
+                'var' => parameterVariableName((string) $param['name']),
+                'type' => 'mixed',
+                'required' => false,
+            ];
         }
 
-        $classContent .= "    ): Response\n";
-        $classContent .= "    {\n";
-        $classContent .= "        return \$this->connector->send(new $requestClassName(";
-
-        if ($endpoint['inputParameters']) {
+        if (count($allParams) > 0) {
             $classContent .= "\n";
-
-            foreach ($endpoint['inputParameters'] as $param) {
-                $name = Str::of($param['name'])->before('[')->trim()->camel();
-                $classContent .= $name.': $'.$name.", \n";
+            foreach ($allParams as $param) {
+                $default = $param['required'] ? '' : ' = null';
+                $classContent .= "        {$param['type']} \${$param['var']}{$default},\n";
             }
+            $classContent .= '    ';
+        }
+
+        $classContent .= "): Response\n";
+        $classContent .= "    {\n";
+        $classContent .= "        return \$this->connector->send(new {$requestClassName}(";
+
+        if (count($allParams) > 0) {
+            $classContent .= "\n";
+            foreach ($allParams as $param) {
+                $classContent .= "            {$param['var']}: \${$param['var']},\n";
+            }
+            $classContent .= '        ';
         }
 
         $classContent .= "));\n";
@@ -168,9 +334,10 @@ foreach ($groups as $group => $endpoints) {
 
     $classContent .= "}\n";
 
-    $out = "$target/Resources/$resourceName.php";
-
+    $out = "{$target}/Resources/{$resourceName}.php";
     file_put_contents($out, $classContent);
 
-    echo "Generated resource class for $resourceName\n";
+    echo "Generated resource {$resourceName} (".count($groupEndpoints)." endpoints)\n";
 }
+
+echo 'Total generated request classes: '.count($seenRequestClasses)."\n";
